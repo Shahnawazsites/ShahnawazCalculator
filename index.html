@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --calc-bg: rgba(30, 41, 59, 0.7);
+            --display-bg: rgba(15, 23, 42, 0.9);
+            --text-main: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --btn-bg: rgba(255, 255, 255, 0.05);
+            --btn-hover: rgba(255, 255, 255, 0.1);
+            --btn-operator: #f59e0b;
+            --btn-operator-hover: #d97706;
+            --btn-equal: #10b981;
+            --btn-equal-hover: #059669;
+            --btn-danger: #ef4444;
+            --btn-danger-hover: #dc2626;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        /* Main Container */
+        .calculator-card {
+            background: var(--calc-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 25px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Display Section */
+        .display-container {
+            background: var(--display-bg);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 100px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .previous-operand {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            min-height: 1.5rem;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .current-operand {
+            color: var(--text-main);
+            font-size: 2.5rem;
+            font-weight: 600;
+            word-wrap: break-word;
+            word-break: break-all;
+            line-height: 1.1;
+        }
+
+        /* Keyboard Section */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            background: var(--btn-bg);
+            color: var(--text-main);
+            font-size: 1.25rem;
+            font-weight: 500;
+            padding: 18px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Button Variants */
+        .span-two {
+            grid-column: span 2;
+        }
+
+        .btn-operator {
+            color: var(--btn-operator);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .btn-operator:hover {
+            background: rgba(245, 158, 11, 0.2);
+        }
+
+        .btn-clear, .btn-delete {
+            color: var(--btn-danger);
+            background: rgba(239, 68, 68, 0.1);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .btn-clear:hover, .btn-delete:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-equal {
+            background: var(--btn-equal);
+            color: white;
+            font-weight: 700;
+        }
+
+        .btn-equal:hover {
+            background: var(--btn-equal-hover);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Footer Credit */
+        .footer-credit {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            letter-spacing: 1px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 15px;
+        }
+
+        .footer-credit span {
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+
+        /* Toast Notification for Copy */
+        .toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: var(--btn-equal);
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 10px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 400px) {
+            .calculator-card {
+                padding: 15px;
+            }
+            .current-operand {
+                font-size: 2rem;
+            }
+            button {
+                padding: 15px 0;
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="calculator-card">
+        <!-- Display Screen -->
+        <section class="display-container" id="displayScreen" title="Click to copy result">
+            <div class="previous-operand" id="previousOperand"></div>
+            <div class="current-operand" id="currentOperand">0</div>
+        </section>
+
+        <!-- Keypad -->
+        <section class="keypad">
+            <button class="btn-clear span-two" data-action="clear">AC</button>
+            <button class="btn-delete" data-action="delete">DEL</button>
+            <button class="btn-operator" data-action="divide">÷</button>
+            
+            <button data-number>7</button>
+            <button data-number>8</button>
+            <button data-number>9</button>
+            <button class="btn-operator" data-action="multiply">×</button>
+            
+            <button data-number>4</button>
+            <button data-number>5</button>
+            <button data-number>6</button>
+            <button class="btn-operator" data-action="subtract">−</button>
+            
+            <button data-number>1</button>
+            <button data-number>2</button>
+            <button data-number>3</button>
+            <button class="btn-operator" data-action="add">+</button>
+            
+            <button data-number>.</button>
+            <button data-number>0</button>
+            <button class="btn-equal span-two" data-action="equals">=</button>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer-credit">
+            Created by <span>SHAHNAWAZ</span>
+        </footer>
+    </main>
+
+    <!-- Toast Notification Element -->
+    <div id="toast" class="toast">Result copied to clipboard!</div>
+
+    <script>
+        class Calculator {
+            constructor(previousOperandTextElement, currentOperandTextElement) {
+                this.previousOperandTextElement = previousOperandTextElement;
+                this.currentOperandTextElement = currentOperandTextElement;
+                this.clear();
+            }
+
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.shouldResetScreen = false;
+            }
+
+            delete() {
+                if (this.currentOperand === '0') return;
+                if (this.currentOperand.length === 1) {
+                    this.currentOperand = '0';
+                } else {
+                    this.currentOperand = this.currentOperand.toString().slice(0, -1);
+                }
+            }
+
+            appendNumber(number) {
+                if (this.shouldResetScreen) {
+                    this.currentOperand = '';
+                    this.shouldResetScreen = false;
+                }
+                // Prevent multiple decimals
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                // Prevent multiple leading zeros (e.g., 00)
+                if (number === '0' && this.currentOperand === '0') return;
+                // Replace initial 0 if typing a non-decimal
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number.toString();
+                } else {
+                    this.currentOperand = this.currentOperand.toString() + number.toString();
+                }
+            }
+
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                if (this.previousOperand !== '') {
+                    this.compute();
+                }
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.shouldResetScreen = true;
+            }
+
+            compute() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(prev) || isNaN(current)) return;
+
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '×':
+                        computation = prev * current;
+                        break;
+                    case '÷':
+                        if (current === 0) {
+                            alert("Cannot divide by zero"); // Fallback, though UI usually handles this
+                            this.clear();
+                            this.updateDisplay();
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+                
+                // Handle floating point precision errors roughly
+                this.currentOperand = Math.round(computation * 100000000) / 100000000;
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.shouldResetScreen = true;
+            }
+
+            getDisplayNumber(number) {
+                const stringNumber = number.toString();
+                const integerDigits = parseFloat(stringNumber.split('.')[0]);
+                const decimalDigits = stringNumber.split('.')[1];
+                let integerDisplay;
+                if (isNaN(integerDigits)) {
+                    integerDisplay = '';
+                } else {
+                    integerDisplay = integerDigits.toLocaleString('en', { maximumFractionDigits: 0 });
+                }
+                if (decimalDigits != null) {
+                    return `${integerDisplay}.${decimalDigits}`;
+                } else {
+                    return integerDisplay;
+                }
+            }
+
+            updateDisplay() {
+                this.currentOperandTextElement.innerText = this.getDisplayNumber(this.currentOperand);
+                if (this.operation != null) {
+                    this.previousOperandTextElement.innerText = 
+                        `${this.getDisplayNumber(this.previousOperand)} ${this.operation}`;
+                } else {
+                    this.previousOperandTextElement.innerText = '';
+                }
+            }
+        }
+
+        /* --- DOM Selection & Initialization --- */
+        const numberButtons = document.querySelectorAll('[data-number]');
+        const operationButtons = document.querySelectorAll('[data-action="add"], [data-action="subtract"], [data-action="multiply"], [data-action="divide"]');
+        const equalsButton = document.querySelector('[data-action="equals"]');
+        const deleteButton = document.querySelector('[data-action="delete"]');
+        const allClearButton = document.querySelector('[data-action="clear"]');
+        const previousOperandTextElement = document.getElementById('previousOperand');
+        const currentOperandTextElement = document.getElementById('currentOperand');
+        const displayScreen = document.getElementById('displayScreen');
+        const toast = document.getElementById('toast');
+
+        const calculator = new Calculator(previousOperandTextElement, currentOperandTextElement);
+
+        /* --- Event Listeners --- */
+
+        // Numbers
+        numberButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.appendNumber(button.innerText);
+                calculator.updateDisplay();
+                animateButton(button);
+            });
+        });
+
+        // Operations
+        operationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                let op;
+                if (button.dataset.action === 'add') op = '+';
+                if (button.dataset.action === 'subtract') op = '-';
+                if (button.dataset.action === 'multiply') op = '×';
+                if (button.dataset.action === 'divide') op = '÷';
+                calculator.chooseOperation(op);
+                calculator.updateDisplay();
+                animateButton(button);
+            });
+        });
+
+        // Equals
+        equalsButton.addEventListener('click', () => {
+            calculator.compute();
+            calculator.updateDisplay();
+            animateButton(equalsButton);
+        });
+
+        // Clear All
+        allClearButton.addEventListener('click', () => {
+            calculator.clear();
+            calculator.updateDisplay();
+            animateButton(allClearButton);
+        });
+
+        // Delete
+        deleteButton.addEventListener('click', () => {
+            calculator.delete();
+            calculator.updateDisplay();
+            animateButton(deleteButton);
+        });
+
+        // Keyboard Support
+        document.addEventListener('keydown', (e) => {
+            let key = e.key;
+            
+            // Number mapping
+            if ((key >= 0 && key <= 9) || key === '.') {
+                calculator.appendNumber(key);
+            }
+            // Operator mapping
+            if (key === '+') calculator.chooseOperation('+');
+            if (key === '-') calculator.chooseOperation('-');
+            if (key === '*' || key === 'x') calculator.chooseOperation('×');
+            if (key === '/') calculator.chooseOperation('÷');
+            
+            // Action mapping
+            if (key === 'Enter' || key === '=') {
+                e.preventDefault(); // prevent accidental submission
+                calculator.compute();
+            }
+            if (key === 'Backspace') calculator.delete();
+            if (key === 'Escape') calculator.clear();
+
+            calculator.updateDisplay();
+        });
+
+        /* --- Utility Functions --- */
+
+        // Visual Feedback Function (Ripple/Scale effect)
+        function animateButton(btn) {
+            // We use CSS transitions for hover, but a quick JS-triggered scale adds tactile feel
+            // Since we already have :active state handling in CSS, this is mostly for keyboard triggers
+            // but let's keep it simple and rely on CSS for mouse events.
+            // For keyboard events, we can find the corresponding button:
+            // (Omitted for brevity to keep code clean, CSS :active works well enough)
+        }
+
+        // Copy to Clipboard Feature
+        displayScreen.addEventListener('click', () => {
+            const currentText = currentOperandTextElement.innerText.replace(/,/g, ''); // Remove commas for raw copy
+            if(!currentText) return;
+
+            navigator.clipboard.writeText(currentText).then(() => {
+                showToast();
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+            });
+        });
+
+        function showToast() {
+            toast.className = "toast show";
+            setTimeout(function(){ 
+                toast.className = toast.className.replace("show", ""); 
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
